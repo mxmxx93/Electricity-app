@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Elettricità</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Elettricità">
+<meta name="theme-color" content="#17212b">
+<style>
+:root{--bg:#eef2f5;--card:#fff;--tx:#17212b;--mu:#5d6b78;--bd:#d6dde3;--ac:#1f5fff;--ok:#1e7a4c;--ko:#d9480f;--met:#17212b;--metx:#f2f5f8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--card:#18212a;--tx:#e6ecf1;--mu:#93a2af;--bd:#2a3641;--ac:#6f97ff;--ok:#4cc38a;--ko:#ff8a5c;--met:#05080b;--metx:#e6ecf1;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif;font-variant-numeric:tabular-nums;padding:env(safe-area-inset-top) 0 calc(76px + env(safe-area-inset-bottom))}
+main{max-width:760px;margin:0 auto;padding:16px}
+h1{font-size:24px;margin:8px 0 16px}h2{font-size:16px;margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:14px}
+.meter{background:var(--met);color:var(--metx);border-radius:18px;padding:20px;margin-bottom:14px}
+.meter .v{font-size:42px;font-weight:700;letter-spacing:.14em}.meter .s{opacity:.7;font-size:13px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center}
+.k{font-size:28px;font-weight:700}.l{color:var(--mu);font-size:13px}.ok{color:var(--ok)}.ko{color:var(--ko)}
+input,button{font:inherit;padding:12px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);color:var(--tx);width:100%}
+button{background:var(--ac);color:#fff;border:0;font-weight:600;cursor:pointer}button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+.row{display:flex;gap:10px;margin-bottom:10px}.row>*{flex:1}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}
+td,th{padding:8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}
+.del{background:none;color:var(--mu);padding:0 6px;width:auto}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;color:var(--mu);border-radius:0;padding:10px 0 8px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button b{font-size:20px;font-weight:400;line-height:1}nav button.on{color:var(--ac)}
+.tab{display:none}.tab.on{display:block}
+#login{max-width:380px;margin:18vh auto;padding:16px;text-align:center}
+.lg i{display:inline-block;width:12px;height:10px;margin:0 5px 0 12px;vertical-align:middle}.lg i:first-child{margin-left:0}
+.sync{font-size:12px;color:var(--mu);text-align:right}
+</style></head><body>
+<div id="login" hidden><h1>⚡ Elettricità</h1><p class="l">Accedi per sincronizzare i dati tra iPhone e PC.</p>
+<button id="gbtn">Accedi con Google</button><p class="l" style="margin:18px 0 8px">oppure con email</p>
+<div class="row"><input id="em" type="email" placeholder="Email"></div><div class="row"><input id="pw" type="password" placeholder="Password (min. 6 caratteri)"></div>
+<div class="row"><button class="sec" id="ein">Accedi</button><button class="sec" id="eup">Crea account</button></div><p class="ko l" id="lerr"></p></div>
+<div id="app" hidden><main>
+<section class="tab on" id="t-home"><div class="sync" id="sync"></div><h1>Elettricità</h1>
+<div class="meter"><div class="s" id="ld"></div><div class="v" id="lv"></div><div class="s" id="lsub"></div></div>
+<div class="card"><h2>Questo mese</h2><div class="grid"><div id="ring"></div><div id="mtxt"></div></div></div>
+<div class="card"><h2>Conguaglio previsto</h2><div id="proj"></div></div></section>
+<section class="tab" id="t-let"><h1>Letture</h1><div class="card"><h2>Nuova lettura</h2>
+<div class="row"><input type="date" id="nd"><input type="number" id="nv" inputmode="numeric" placeholder="kWh sul contatore"></div>
+<button id="add">Aggiungi lettura</button><p class="l" id="addm"></p></div>
+<div class="card"><h2>Storico</h2><div class="tw"><table id="rl"></table></div></div></section>
+<section class="tab" id="t-gra"><h1>Grafici</h1>
+<div class="card"><h2>Analisi elettricità</h2><div class="tw" id="c1"></div><p class="l lg"><i style="background:#4a86e8"></i>kWh<i style="background:#e53935"></i>Costo (CZK)<i style="background:#2e9e5b"></i>Risultato +<i style="background:#ef6c00"></i>Risultato −<i style="background:#e53935;height:2px"></i>Limite (kWh)</p></div>
+<div class="card"><h2>kWh utilizzati</h2><div class="tw" id="c3"></div><p class="l lg"><i style="background:#4a86e8;border-radius:50%"></i>kWh<i style="background:#e53935;height:2px"></i>Limite</p></div></section>
+<section class="tab" id="t-cos"><h1>Costi e rimborsi</h1><div class="card"><div class="tw"><table id="tab"></table></div></div></section>
+<section class="tab" id="t-imp"><h1>Impostazioni</h1>
+<div class="card"><h2>Rata mensile</h2><p class="l">La rata è contata come pagata ogni mese. Se cambi l’importo in banca, indicalo qui.</p>
+<div class="row"><input type="number" id="za" placeholder="Nuovo importo CZK"><input type="month" id="zm"></div><button id="zadd">Cambia importo rata</button><p class="l" id="zl"></p></div>
+<div class="card"><h2>Tariffa (IVA inclusa)</h2><div class="row"><label class="l">CZK per kWh<input type="number" step="0.01" id="pv"></label><label class="l">Fisso CZK/mese<input type="number" id="pf"></label></div></div>
+<div class="card"><h2>Ultima bolletta</h2><div class="row"><label class="l">Data lettura ufficiale<input type="date" id="sd"></label><label class="l">Lettura kWh<input type="number" id="sv"></label></div><p class="l">Bollette e avvisi con lettura automatica arrivano nella prossima tappa.</p></div>
+<div class="card"><button id="xls">Esporta in Excel</button></div>
+<div class="card"><p class="l" id="who"></p><button class="sec" id="out">Esci</button></div></section>
+</main>
+<nav><button class="on" data-t="home"><b>⌂</b>Home</button><button data-t="let"><b>＋</b>Letture</button><button data-t="gra"><b>▥</b>Grafici</button><button data-t="cos"><b>¤</b>Costi</button><button data-t="imp"><b>⚙</b>Impostazioni</button></nav></div>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+<script type="module">
+import {initializeApp} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import {getAuth,onAuthStateChanged,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import {getFirestore,doc,onSnapshot,setDoc} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+const fb=initializeApp({apiKey:"AIzaSyC9a3YmDg2gkcmWz2AcjD7TNIrYQTrKFPE",authDomain:"electricity-app-d6486.firebaseapp.com",projectId:"electricity-app-d6486",storageBucket:"electricity-app-d6486.firebasestorage.app",messagingSenderId:"172379127730",appId:"1:172379127730:web:a2949e0581bcc68244aeab"});
+const auth=getAuth(fb),db=getFirestore(fb);
+const D0={var:6.58,fix:487,start:{d:'2026-01-13',v:50326},zal:[{m:'2026-01',a:2100},{m:'2026-11',a:2150}],readings:[['2025-12-22',50224],['2026-01-01',50227],['2026-01-13',50326],['2026-01-22',50380],['2026-02-01',50447],['2026-02-22',50587],['2026-03-01',50587],['2026-03-22',50761],['2026-04-01',50828],['2026-04-22',50959],['2026-05-01',51019],['2026-05-22',51107],['2026-06-01',51165],['2026-06-22',51295],['2026-07-01',51369],['2026-07-22',51513],['2026-08-01',51581],['2026-08-22',51698],['2026-09-01',51747],['2026-09-22',51880],['2026-10-01',51933],['2026-10-22',52060],['2026-11-01',52112],['2026-11-22',52226]]};
+let S=null,ref=null;const $=id=>document.getElementById(id);
+const save=()=>{$('sync').textContent='Salvataggio…';setDoc(ref,S).then(()=>$('sync').textContent='✓ Sincronizzato').catch(()=>$('sync').textContent='⚠ Non salvato, controlla la connessione')};
+onAuthStateChanged(auth,u=>{$('login').hidden=!!u;$('app').hidden=!u;if(!u)return;$('who').textContent='Accesso come '+(u.email||'');
+ref=doc(db,'users',u.uid,'data','main');onSnapshot(ref,s=>{if(!s.exists()){S=JSON.parse(JSON.stringify(D0));save()}else S=s.data();render();$('sync').textContent='✓ Sincronizzato'})});
+const err=e=>$('lerr').textContent='Accesso non riuscito: '+(e.code||e.message);
+$('gbtn').onclick=()=>signInWithPopup(auth,new GoogleAuthProvider()).catch(err);
+$('ein').onclick=()=>signInWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(err);
+$('eup').onclick=()=>createUserWithEmailAndPassword(auth,$('em').value,$('pw').value).catch(err);
+$('out').onclick=()=>signOut(auth);
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav button,.tab').forEach(x=>x.classList.remove('on'));b.classList.add('on');$('t-'+b.dataset.t).classList.add('on');scrollTo(0,0)});
+const t=d=>Date.UTC(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10))/864e5,f=n=>Math.round(n).toLocaleString('it-IT'),dt=d=>new Date(d).toLocaleDateString('it-IT');
+const MN=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const R=()=>S.readings.slice().sort((a,b)=>t(a[0])-t(b[0]));
+function at(d){const r=R(),x=t(d);if(!r.length||x<t(r[0][0])||x>t(r[r.length-1][0]))return null;for(let i=1;i<r.length;i++){const a=r[i-1],b=r[i];if(x<=t(b[0])){const s=t(b[0])-t(a[0]);return s?a[1]+(b[1]-a[1])*(x-t(a[0]))/s:b[1]}}return r[0][1]}
+const zal=m=>{let a=0;S.zal.slice().sort((p,q)=>p.m<q.m?-1:1).forEach(z=>{if(z.m<=m)a=z.a});return a};
+const nm=m=>{let y=+m.slice(0,4),n=+m.slice(5,7)+1;if(n>12){n=1;y++}return y+'-'+String(n).padStart(2,'0')};
+const sg=n=>`<span class="${n>=0?'ok':'ko'}">${n>0?'+':''}${f(n)}</span>`;
+function odd(i,r){if(!i)return '';const dv=r[i][1]-r[i-1][1],dd=t(r[i][0])-t(r[i-1][0]),a=r[0],b=r[r.length-1],m=(b[1]-a[1])/Math.max(1,t(b[0])-t(a[0]));
+if(dv<0)return 'Più bassa della precedente';if(dd>=3){const g=dv/dd;if(g<m*.4||g>m*2.2)return `Insolito: ${g.toFixed(1)} kWh/giorno`}return ''}
+function ser(){const y=+S.start.d.slice(0,4),o=[];for(let i=1;i<=12;i++){const m=y+'-'+String(i).padStart(2,'0'),a=at(m+'-01'),b=at(nm(m)+'-01'),z=zal(m),lim=(z-S.fix)/S.var;
+if(a==null||b==null){o.push({m:MN[i-1].slice(0,3),M:MN[i-1],lim,z});continue}const k=b-a,c=S.fix+k*S.var;o.push({m:MN[i-1].slice(0,3),M:MN[i-1],k,c,z,s:z-c,lim})}return o}
+const W=760,H=340,L=48,B=40,T=26,cw=(W-L)/12,cx=i=>L+cw*i+cw/2,BL='#4a86e8',RD='#e53935',GR='#2e9e5b',OR='#ef6c00';
+function frame(mn,mx,st){const y=v=>T+(H-T-B)*(mx-v)/(mx-mn);let s=`<svg viewBox="0 0 ${W} ${H}" width="100%" style="display:block;min-width:600px">`;
+for(let v=mn;v<=mx;v+=st)s+=`<line x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}" style="stroke:${v?'var(--bd)':'var(--mu)'};stroke-width:${v?1:1.5};stroke-dasharray:${v?'2 5':'none'}"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="12" style="fill:var(--mu)">${v}</text>`;return [s,y]}
+const lab=(x,y,t,c,z=12)=>`<text x="${x}" y="${y}" text-anchor="middle" font-size="${z}" font-weight="600" style="fill:${c};paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round">${t}</text>`;
+const pl=(p,c,w,o='')=>p.length?`<polyline points="${p.join(' ')}" style="fill:none;stroke:${c};stroke-width:${w};stroke-linejoin:round;stroke-linecap:round;${o}"/>`:'';
+function combo(D){const v=D.flatMap(d=>d.k==null?[]:[d.c,d.s,d.k]);const mn=Math.floor(Math.min(-100,...v)/200)*200,mx=Math.ceil(Math.max(500,...v)/200)*200;
+let [s,y]=frame(mn,mx,200);const y0=y(0),bw=cw*.26,Rc=(x,v,c)=>`<rect rx="2" x="${x-bw/2+1.5}" y="${Math.min(y0,y(v))}" width="${bw-3}" height="${Math.max(1,Math.abs(y(v)-y0))}" style="fill:${c}"/>`;const pc=[],ps=[];let tx='';
+D.forEach((d,i)=>{const x=cx(i);s+=lab(x,H-B+18,d.m,'var(--mu)');if(d.k==null)return;s+=Rc(x-bw,d.k,BL)+Rc(x,d.c,RD)+Rc(x+bw,d.s,d.s>=0?GR:OR);pc.push(x+','+y(d.c));ps.push((x+bw)+','+y(d.s));
+tx+=lab(x-bw,y(d.k)-6,f(d.k),BL,11)+lab(x,y(d.c)-8,f(d.c),RD)+lab(x+bw,y(d.s)+(d.s>=0?-8:17),(d.s>0?'+':'')+f(d.s),d.s>=0?GR:OR)});
+return s+pl(D.map((d,i)=>cx(i)+','+y(d.lim)),RD,2,'stroke-dasharray:7 5')+pl(pc,RD,1.5,'opacity:.4')+pl(ps,GR,2.5)+tx+'</svg>'}
+function line(D){const v=D.flatMap(d=>d.k==null?[d.lim]:[d.k,d.lim]);const mn=Math.min(100,Math.floor(Math.min(...v)/50)*50),mx=Math.max(300,Math.ceil(Math.max(...v)/50)*50);let [s,y]=frame(mn,mx,50);const pk=[];let tx='';
+D.forEach((d,i)=>{const x=cx(i);s+=lab(x,H-B+18,d.m,'var(--mu)');if(!i||Math.round(d.lim)!==Math.round(D[i-1].lim))tx+=lab(x,y(d.lim)-10,'Limite '+f(d.lim),RD);if(d.k==null)return;pk.push(x+','+y(d.k));
+tx+=`<circle cx="${x}" cy="${y(d.k)}" r="6" style="fill:${d.k>d.lim?RD:BL};stroke:var(--card);stroke-width:2"/>`+lab(x,y(d.k)+(d.k>d.lim-25?24:-13),f(d.k),d.k>d.lim?RD:BL,13)});
+return s+pl(D.map((d,i)=>cx(i)+','+y(d.lim)),RD,2,'stroke-dasharray:7 5')+pl(pk,BL,3)+tx+'</svg>'}
+function ring(p,txt){const r=54,c=2*Math.PI*r,q=Math.min(1,Math.max(0,p));return `<svg viewBox="0 0 140 140" width="100%" style="max-width:160px"><circle cx="70" cy="70" r="${r}" style="fill:none;stroke:var(--bd);stroke-width:14"/><circle cx="70" cy="70" r="${r}" transform="rotate(-90 70 70)" style="fill:none;stroke:${p>1?RD:p>.85?OR:GR};stroke-width:14;stroke-linecap:round;stroke-dasharray:${c*q} ${c}"/><text x="70" y="78" text-anchor="middle" font-size="26" font-weight="700" style="fill:var(--tx)">${txt}</text></svg>`}
+function render(){if(!S)return;const r=R(),last=r[r.length-1];
+$('ld').textContent='Ultima lettura · '+dt(last[0]);$('lv').textContent=String(last[1]).padStart(6,'0');
+const days=t(last[0])-t(S.start.d),used=last[1]-S.start.v,dly=used/Math.max(1,days);$('lsub').textContent=`${f(used)} kWh dalla bolletta · ${dly.toFixed(1)} kWh al giorno`;
+const lm=last[0].slice(0,7),z=zal(lm),lim=(z-S.fix)/S.var,m1=at(lm+'-01'),so=m1==null?0:last[1]-m1,dim=new Date(+lm.slice(0,4),+lm.slice(5,7),0).getDate(),left=Math.max(1,dim-+last[0].slice(8,10)+1),rest=lim-so;
+$('ring').innerHTML=ring(so/lim,Math.round(so/lim*100)+'%');
+$('mtxt').innerHTML=`<div class="k">${f(so)} <span class="l">/ ${f(lim)} kWh</span></div><div class="l">usati fino al ${dt(last[0])}</div><div class="k ${rest>=0?'ok':'ko'}" style="margin-top:10px">${(rest/left).toFixed(1)}</div><div class="l">kWh al giorno ancora disponibili</div>`;
+const y=+S.start.d.slice(0,4);let paid=0;for(let i=1;i<=12;i++)paid+=zal(y+'-'+String(i).padStart(2,'0'));const kY=dly*365,cost=S.fix*12+kY*S.var,bal=paid-cost;
+$('proj').innerHTML=`<div class="k ${bal>=0?'ok':'ko'}" style="font-size:36px">${bal>=0?'+':'−'}${f(Math.abs(bal))} CZK</div><div class="l">${bal>=0?'Rimborso stimato':'Da pagare (stima)'} · costo ${f(cost)} CZK contro ${f(paid)} CZK di rate</div>`;
+const D=ser();$('c1').innerHTML=combo(D);$('c3').innerHTML=line(D);
+let h='<tr><th>Mese</th><th>kWh</th><th>Costo</th><th>Rata</th><th>Risultato</th><th>Totale</th></tr>',tot=0;D.forEach(d=>{if(d.k==null)return;tot+=d.s;h+=`<tr><td>${d.M}</td><td>${f(d.k)}</td><td>${f(d.c)}</td><td>${f(d.z)}</td><td>${sg(d.s)}</td><td><b>${sg(tot)}</b></td></tr>`});$('tab').innerHTML=h;
+$('rl').innerHTML='<tr><th>Data</th><th>Lettura</th><th>Note</th><th></th></tr>'+r.map((x,i)=>[x,i]).reverse().map(([x,i])=>`<tr><td>${dt(x[0])}</td><td>${x[1]}</td><td class="ko" style="text-align:left">${odd(i,r)}</td><td><button class="del" data-d="${x[0]}" data-v="${x[1]}" aria-label="Elimina">✕</button></td></tr>`).join('');
+$('pv').value=S.var;$('pf').value=S.fix;$('sd').value=S.start.d;$('sv').value=S.start.v;$('zl').textContent='Storico: '+S.zal.slice().sort((p,q)=>p.m<q.m?-1:1).map(z=>`dal ${z.m} ${f(z.a)} CZK`).join(' · ')}
+$('nd').value=new Date().toISOString().slice(0,10);$('zm').value=new Date().toISOString().slice(0,7);
+$('add').onclick=()=>{const d=$('nd').value,v=+$('nv').value;if(!d||!v){$('addm').textContent='Inserisci data e lettura.';return}S.readings.push([d,v]);save();const r=R(),w=odd(r.findIndex(x=>x[0]===d&&x[1]===v),r);$('addm').innerHTML=w?`<span class="ko">Aggiunta, ma controlla: ${w}.</span>`:'<span class="ok">Lettura aggiunta.</span>';$('nv').value=''};
+$('rl').onclick=e=>{const b=e.target.closest('.del');if(!b)return;const i=S.readings.findIndex(x=>x[0]===b.dataset.d&&String(x[1])===b.dataset.v);if(i>=0){S.readings.splice(i,1);save()}};
+$('pv').onchange=()=>{S.var=+$('pv').value||S.var;save()};$('pf').onchange=()=>{S.fix=+$('pf').value||S.fix;save()};
+$('sd').onchange=$('sv').onchange=()=>{S.start={d:$('sd').value||S.start.d,v:+$('sv').value||S.start.v};save()};
+$('zadd').onclick=()=>{const m=$('zm').value,a=+$('za').value;if(!m||!a)return;S.zal=S.zal.filter(z=>z.m!==m);S.zal.push({m,a});save();$('za').value=''};
+$('xls').onclick=()=>{const wb=XLSX.utils.book_new(),D=ser().filter(d=>d.k!=null);
+XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(D.map(d=>({Mese:d.M,'kWh':Math.round(d.k),'Costo CZK':Math.round(d.c),'Rata CZK':d.z,'Risultato CZK':Math.round(d.s),'Limite kWh':Math.round(d.lim)}))),'Mesi');
+XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(R().map(x=>({Data:x[0],Lettura:x[1]}))),'Letture');
+XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(S.zal.map(z=>({'Dal mese':z.m,'Rata CZK':z.a}))),'Rate');
+XLSX.writeFile(wb,'elettricita.xlsx')};
+</script></body></html>
